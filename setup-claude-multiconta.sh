@@ -70,9 +70,10 @@ alias claude-pacetech='CLAUDE_CONFIG_DIR=$HOME/.claude-pacetech claude'
 # --- fim Claude Code multi-conta ---
 EOF
 echo
-echo "Depois rode 'source ~/.zshrc' (ou reabra o terminal) e faça o primeiro login em cada conta nova:"
-echo "  claude-beirario   -> /login com <e-mail da conta beirario>"
-echo "  claude-pacetech   -> /login com <e-mail da conta pacetech>"
+echo "Depois rode 'source ~/.zshrc' (ou reabra o terminal) e faça o primeiro login"
+echo "em cada conta nova, usando o e-mail correspondente àquela conta:"
+echo "  claude-beirario   -> /login"
+echo "  claude-pacetech   -> /login"
 echo
 echo "A partir daí, cada alias já abre logado direto na conta certa, todos lendo"
 echo "as mesmas skills/commands/CLAUDE.md do seu ~/.claude principal."

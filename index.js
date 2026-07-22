@@ -450,6 +450,40 @@ function runTask(accountKey, projectPath, task, options = {}) {
 // Servidor HTTP
 
 const app = express();
+
+// Proteção contra DNS rebinding e CSRF.
+//
+// Este servidor executa um agente com permissão de mexer em arquivos, então
+// quem consegue falar com ele consegue rodar comandos na máquina. Escutar só
+// em 127.0.0.1 não basta: um site malicioso pode apontar o próprio domínio
+// para 127.0.0.1 (DNS rebinding) e, do ponto de vista do navegador, virar
+// "mesma origem" — sem CORS pra atrapalhar. A defesa é recusar qualquer
+// requisição cujo Host não seja localhost, e qualquer Origin de fora.
+const HOSTS_PERMITIDOS = new Set([
+  `localhost:${config.port}`,
+  `127.0.0.1:${config.port}`,
+  `[::1]:${config.port}`,
+]);
+
+app.use((req, res, next) => {
+  if (!HOSTS_PERMITIDOS.has(req.headers.host || "")) {
+    return res.status(403).type("text/plain").send("Host não permitido.");
+  }
+  const origin = req.headers.origin;
+  if (origin) {
+    let hostname;
+    try {
+      hostname = new URL(origin).hostname;
+    } catch {
+      return res.status(403).type("text/plain").send("Origin inválida.");
+    }
+    if (!["localhost", "127.0.0.1", "::1"].includes(hostname)) {
+      return res.status(403).type("text/plain").send("Origin não permitida.");
+    }
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 

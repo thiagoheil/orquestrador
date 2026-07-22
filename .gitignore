@@ -4,3 +4,6 @@ data/
 .DS_Store
 .claude/settings.local.json
 /docs
+
+# Skill com identificadores internos de cliente — fica só local.
+skills/pace-seller-outline/

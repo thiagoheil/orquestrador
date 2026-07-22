@@ -101,6 +101,26 @@ abortá-la, use o botão **"■ parar"** no cabeçalho do painel. Como contas
 diferentes são processos separados, dá pra mandar tarefas pra mais de uma
 conta e elas rodam em paralelo, cada uma no seu painel.
 
+## Segurança
+
+O servidor executa um agente com permissão de mexer nos seus arquivos —
+quem consegue falar com ele consegue rodar comandos na sua máquina. Duas
+proteções por isso:
+
+- Ele escuta **apenas em `127.0.0.1`**, nunca na rede.
+- Toda requisição precisa vir com `Host` de localhost e, se tiver `Origin`,
+  ela também precisa ser localhost. Sem isso, um site malicioso poderia
+  apontar o próprio domínio para `127.0.0.1` (**DNS rebinding**) e, do ponto
+  de vista do navegador, virar "mesma origem" — driblando o CORS e acionando
+  tarefas na sua máquina. Requisições fora desse padrão levam `403`.
+
+Ainda assim, vale ter em mente: **qualquer processo rodando na sua máquina
+consegue chamar a API** enquanto o dashboard está no ar. Não há autenticação.
+Se isso te incomodar, suba o dashboard só quando for usar.
+
+Sobre o modo de permissão: `bypassPermissions` remove todas as barreiras do
+agente. Prefira `acceptEdits` no dia a dia.
+
 ## Continuidade de conversa (memória)
 
 Cada **pasta de projeto** mantém sua própria conversa contínua. O dashboard
