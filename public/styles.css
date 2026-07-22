@@ -82,6 +82,23 @@ main#panels {
   font-weight: 600;
 }
 
+.panel-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stop-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.stop-btn.hidden {
+  display: none;
+}
+
 .status-badge {
   padding: 2px 8px;
   border-radius: 10px;
@@ -166,6 +183,31 @@ main#panels {
   gap: 6px;
 }
 
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#threadInfo.active {
+  color: var(--green);
+}
+
+#newConversationBtn {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+#newConversationBtn.hidden {
+  display: none;
+}
+
+#permissionMode {
+  max-width: 260px;
+}
+
 input,
 select,
 textarea,
@@ -179,8 +221,56 @@ button {
   padding: 6px 8px;
 }
 
-#pathInput {
+.path-field {
   flex: 1;
+  position: relative;
+}
+
+#pathInput {
+  width: 100%;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.suggestions.hidden {
+  display: none;
+}
+
+.suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.suggestion-item:hover {
+  background: rgba(79, 209, 232, 0.1);
+}
+
+.suggestion-label {
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.suggestion-hint {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
 }
 
 .task-row textarea {
@@ -216,7 +306,18 @@ button:hover {
   letter-spacing: 0.05em;
 }
 
-#favoritesList {
+.manage-columns {
+  display: flex;
+  gap: 24px;
+}
+
+.manage-col {
+  flex: 1;
+  min-width: 0;
+}
+
+#favoritesList,
+#allowedDirsList {
   list-style: none;
   margin: 0 0 8px;
   padding: 0;
@@ -227,10 +328,20 @@ button:hover {
   overflow-y: auto;
 }
 
-#favoritesList li {
+#favoritesList li,
+#allowedDirsList li {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.empty-hint {
+  color: var(--muted);
+  font-style: italic;
+}
+
+#allowedDirPath {
+  flex: 1;
 }
 
 .fav-use {
@@ -263,58 +374,7 @@ button:hover {
   flex: 1;
 }
 
-.modal {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal.hidden {
-  display: none;
-}
-
-.modal-content {
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  width: min(480px, 90vw);
-  max-height: 70vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+#favSaveBtn {
   color: var(--cyan);
-}
-
-#browseList {
-  list-style: none;
-  margin: 0;
-  padding: 4px 0;
-  overflow-y: auto;
-  flex: 1;
-}
-
-#browseList li {
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-#browseList li:hover {
-  background: rgba(79, 209, 232, 0.1);
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  border-color: var(--cyan);
 }

@@ -16,10 +16,18 @@
 
     <section class="command-bar">
       <div class="path-row">
-        <input id="pathInput" list="pathOptions" autocomplete="off" placeholder="favorito, recente ou caminho da pasta" />
-        <datalist id="pathOptions"></datalist>
-        <button id="browseBtn" type="button">Procurar pasta…</button>
+        <div class="path-field">
+          <input id="pathInput" autocomplete="off" placeholder="favorito, recente ou caminho da pasta" />
+          <div id="pathSuggestions" class="suggestions hidden"></div>
+        </div>
+        <button id="browseBtn" type="button">📂 Procurar pasta…</button>
+        <button id="favSaveBtn" type="button">★ Salvar nos favoritos</button>
         <select id="accountOverride"><option value="">auto</option></select>
+        <select id="permissionMode" title="Modo de permissão do agente"></select>
+      </div>
+      <div class="thread-row">
+        <span id="threadInfo">conversa: nova</span>
+        <button id="newConversationBtn" type="button">↺ nova conversa</button>
       </div>
       <div class="task-row">
         <textarea id="taskInput" rows="2" placeholder="tarefa para o Claude… (Enter envia, Shift+Enter quebra linha)"></textarea>
@@ -28,28 +36,27 @@
     </section>
 
     <section id="manageProjectsPanel">
-      <h3>Projetos favoritos</h3>
-      <ul id="favoritesList"></ul>
-      <div class="add-favorite-row">
-        <input id="favName" placeholder="nome" />
-        <input id="favPath" placeholder="caminho" />
-        <button id="favAddBtn" type="button">Adicionar</button>
+      <div class="manage-columns">
+        <div class="manage-col">
+          <h3>Projetos favoritos</h3>
+          <ul id="favoritesList"></ul>
+          <div class="add-favorite-row">
+            <input id="favName" placeholder="nome" />
+            <input id="favPath" placeholder="caminho" />
+            <button id="favAddBtn" type="button">Adicionar</button>
+          </div>
+        </div>
+        <div class="manage-col">
+          <h3>Pastas liberadas para os agentes</h3>
+          <ul id="allowedDirsList"></ul>
+          <div class="add-favorite-row">
+            <input id="allowedDirPath" placeholder="caminho da pasta extra" />
+            <button id="allowedDirPickBtn" type="button">📂</button>
+            <button id="allowedDirAddBtn" type="button">Liberar</button>
+          </div>
+        </div>
       </div>
     </section>
-
-    <div id="browseModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <span id="browseCurrentDir"></span>
-          <button id="browseCloseBtn" type="button">×</button>
-        </div>
-        <ul id="browseList"></ul>
-        <div class="modal-footer">
-          <button id="browseUpBtn" type="button">⬆ subir</button>
-          <button id="browseSelectBtn" type="button">Selecionar esta pasta</button>
-        </div>
-      </div>
-    </div>
 
     <script src="/app.js"></script>
   </body>

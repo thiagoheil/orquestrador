@@ -1,9 +1,12 @@
 {
   "port": 4173,
+  "claudeBin": "",
+  "permissionMode": "acceptEdits",
+  "allowedDirs": [],
   "accounts": {
     "pessoal": {
       "label": "Pessoal",
-      "configDir": "~/.claude"
+      "configDir": ""
     },
     "beirario": {
       "label": "Beira Rio",
