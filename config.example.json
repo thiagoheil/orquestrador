@@ -1,0 +1,25 @@
+{
+  "port": 4173,
+  "accounts": {
+    "pessoal": {
+      "label": "Pessoal",
+      "configDir": "~/.claude"
+    },
+    "beirario": {
+      "label": "Beira Rio",
+      "configDir": "~/.claude-beirario"
+    },
+    "pacetech": {
+      "label": "Pace Tech",
+      "configDir": "~/.claude-pacetech"
+    }
+  },
+  "routes": [
+    { "match": "beirario", "account": "beirario" },
+    { "match": "pacetech", "account": "pacetech" }
+  ],
+  "default": "pessoal",
+  "projects": [
+    { "name": "Beira Rio - Integrações", "path": "~/dev/beirario-integracoes" }
+  ]
+}
