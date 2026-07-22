@@ -208,8 +208,11 @@ setInterval(() => {
   }
 }, 20000).unref();
 
-function appendLog(accountKey, line, kind = "info") {
-  const entry = { line, kind, ts: Date.now() };
+// `extra` carrega os campos estruturados que o frontend usa pra estilizar a
+// mensagem (nome da ferramenta, texto completo do resultado, custo…). `line`
+// continua sendo o texto puro, usado como fallback e na cópia da conversa.
+function appendLog(accountKey, line, kind = "info", extra = null) {
+  const entry = { line, kind, ts: Date.now(), ...(extra || {}) };
   const log = state[accountKey].log;
   log.push(entry);
   if (log.length > MAX_LOG_LINES) log.shift();
@@ -241,12 +244,20 @@ function truncate(value, n = 300) {
   return s.length > n ? s.slice(0, n) + "…" : s;
 }
 
+// Só o argumento, sem o nome da ferramenta: o frontend renderiza os dois em
+// estilos diferentes (nome em destaque, argumento em texto secundário).
+function toolArg(input) {
+  if (!input) return "";
+  if (input.command) return truncate(input.command, 160);
+  if (input.file_path) return input.file_path;
+  if (input.pattern) return truncate(input.pattern, 100);
+  if (input.description) return truncate(input.description, 120);
+  return truncate(input, 120);
+}
+
 function summarizeToolInput(name, input) {
-  if (!input) return name;
-  if (input.command) return `${name}(${truncate(input.command, 120)})`;
-  if (input.file_path) return `${name}(${input.file_path})`;
-  if (input.pattern) return `${name}(${truncate(input.pattern, 80)})`;
-  return `${name}(${truncate(input, 120)})`;
+  const arg = toolArg(input);
+  return arg ? `${name}(${arg})` : name;
 }
 
 function handleStreamEvent(accountKey, evt, projectPath) {
@@ -277,7 +288,7 @@ function handleStreamEvent(accountKey, evt, projectPath) {
         } else if (block.type === "tool_use") {
           const summary = summarizeToolInput(block.name, block.input);
           setStatus(accountKey, { activity: summary });
-          appendLog(accountKey, `tool: ${summary}`, "tool");
+          appendLog(accountKey, summary, "tool", { tool: block.name, arg: toolArg(block.input) });
         }
       }
       break;
@@ -290,7 +301,11 @@ function handleStreamEvent(accountKey, evt, projectPath) {
           const text = Array.isArray(block.content)
             ? block.content.map((c) => c.text || "").join(" ")
             : block.content;
-          appendLog(accountKey, `resultado: ${truncate(text, 300)}`, block.is_error ? "error" : "tool_result");
+          // `preview` é a linha fechada; `full` é o que aparece ao expandir.
+          appendLog(accountKey, `resultado: ${truncate(text, 300)}`, block.is_error ? "error" : "tool_result", {
+            preview: truncate(text, 200),
+            full: truncate(text, 4000),
+          });
         }
       }
       break;
@@ -301,10 +316,15 @@ function handleStreamEvent(accountKey, evt, projectPath) {
       if (evt.is_error) {
         appendLog(accountKey, `erro: ${truncate(evt.result || evt.error, 300)}`, "error");
       } else {
+        if (evt.result) appendLog(accountKey, evt.result, "result");
         const turns = evt.num_turns ? `${evt.num_turns} turnos` : "";
         const cost = evt.total_cost_usd ? `US$${evt.total_cost_usd.toFixed(4)}` : "";
-        appendLog(accountKey, `concluído ${[turns, cost].filter(Boolean).join(" · ")}`, "result");
-        if (evt.result) appendLog(accountKey, truncate(evt.result, 2000), "result");
+        const secs = evt.duration_ms ? `${(evt.duration_ms / 1000).toFixed(1)}s` : "";
+        appendLog(accountKey, `concluído ${[turns, cost, secs].filter(Boolean).join(" · ")}`, "done", {
+          turns,
+          cost,
+          secs,
+        });
       }
       // Contabiliza a mensagem e o custo na thread daquela pasta.
       if (projectPath) {
@@ -362,13 +382,13 @@ function runTask(accountKey, projectPath, task, options = {}) {
     activity: "iniciando…",
     projectPath,
   });
-  appendLog(
-    accountKey,
-    `$ claude -p "${truncate(task, 200)}"  (pasta: ${projectPath}, permissão: ${permissionMode}${
-      resuming ? ", continuando conversa" : ", conversa nova"
-    })`,
-    "system"
-  );
+  // A tarefa vira uma mensagem do usuário no chat (antes ficava escondida
+  // dentro da linha `$ claude -p "…"`, junto com metadados de execução).
+  appendLog(accountKey, task, "user", {
+    pasta: projectPath,
+    permissao: permissionMode,
+    conversa: resuming ? "continuando" : "nova",
+  });
 
   // configDir vazio = conta pessoal padrão: NÃO sobrescreve CLAUDE_CONFIG_DIR,
   // deixando o claude usar o login padrão em ~/.claude.json. Se sobrescrever

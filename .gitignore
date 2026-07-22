@@ -3,3 +3,4 @@ config.json
 data/
 .DS_Store
 .claude/settings.local.json
+/docs
