@@ -4,6 +4,7 @@ const state = {
   recent: [],
   allowedDirs: [],
   threads: {},
+  activeFolders: {}, // conta -> pasta da conversa ativa (pra caixa de resposta do painel)
   permissionMode: "acceptEdits",
   permissionModes: [],
 };
@@ -259,6 +260,13 @@ function renderPanels(accounts, statuses) {
         <button class="icon-btn copy-all-btn" type="button" title="Copiar a conversa em markdown">copiar conversa</button>
       </div>
       <div class="log"><div class="log-empty">nenhuma mensagem ainda</div></div>
+      <div class="panel-reply">
+        <div class="reply-info"></div>
+        <div class="reply-row">
+          <textarea class="reply-input" rows="1" placeholder="responder nesta conversa… (Enter envia)"></textarea>
+          <button class="reply-send" type="button">responder</button>
+        </div>
+      </div>
     `;
     container.appendChild(panel);
 
@@ -292,10 +300,87 @@ function renderPanels(accounts, statuses) {
       if (btn) copyToClipboard(btn.dataset.copy || "", btn);
     });
 
+    // Caixa de resposta: continua a conversa ATIVA desta conta, sempre na conta
+    // e pasta certas — sem depender do seletor global.
+    const replyInput = panel.querySelector(".reply-input");
+    const replySend = panel.querySelector(".reply-send");
+    const doReply = () => sendReply(key, replyInput);
+    replySend.addEventListener("click", doReply);
+    replyInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        doReply();
+      }
+    });
+
     updatePanelStatus(panel, s.status);
     for (const entry of s.log) appendLogLine(panel, entry);
     const logEl = panel.querySelector(".log");
     logEl.scrollTop = logEl.scrollHeight;
+    updateReplyBox(key);
+  }
+}
+
+// Mostra/oculta a caixa de resposta conforme a conta tem (ou não) conversa
+// ativa, e exibe qual conversa é (pasta + nº de mensagens).
+function updateReplyBox(accountKey) {
+  const panel = getPanel(accountKey);
+  if (!panel) return;
+  const folder = state.activeFolders[accountKey];
+  const info = panel.querySelector(".reply-info");
+  const input = panel.querySelector(".reply-input");
+  const send = panel.querySelector(".reply-send");
+
+  if (!folder) {
+    info.textContent = "sem conversa ativa — inicie uma na barra abaixo";
+    info.classList.remove("active");
+    input.disabled = true;
+    send.disabled = true;
+    input.placeholder = "inicie uma conversa na barra abaixo";
+    return;
+  }
+  const thread = state.threads[folder];
+  const msgs = thread?.mensagens || 0;
+  const nome = folder.split("/").filter(Boolean).pop() || folder;
+  info.textContent = `↳ ${nome}${msgs ? ` · ${msgs} msg${msgs === 1 ? "" : "s"}` : ""}`;
+  info.title = folder;
+  info.classList.add("active");
+  input.disabled = false;
+  send.disabled = false;
+  input.placeholder = "responder nesta conversa… (Enter envia)";
+}
+
+async function sendReply(accountKey, inputEl) {
+  const task = inputEl.value.trim();
+  if (!task) return;
+  const send = getPanel(accountKey)?.querySelector(".reply-send");
+  if (send) {
+    send.disabled = true;
+    send.textContent = "enviando…";
+  }
+  try {
+    const res = await fetch("/api/reply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        account: accountKey,
+        task,
+        permissionMode: document.getElementById("permissionMode").value || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusBar(data.error, true);
+      return;
+    }
+    inputEl.value = "";
+  } catch (err) {
+    setStatusBar(`Falha ao responder: ${err.message}`, true);
+  } finally {
+    if (send) {
+      send.disabled = false;
+      send.textContent = "responder";
+    }
   }
 }
 
@@ -366,6 +451,10 @@ function renderAccountOverrideOptions() {
   sel.value = current;
 }
 
+// Trocar a conta no seletor global muda se o envio continuaria ou recomeçaria
+// a conversa daquela pasta — reflita isso no aviso na hora.
+document.getElementById("accountOverride").addEventListener("change", renderThreadInfo);
+
 const PERMISSION_LABELS = {
   plan: "plan — só planeja, não executa",
   acceptEdits: "acceptEdits — aceita edições (padrão)",
@@ -395,19 +484,30 @@ function renderThreadInfo() {
   const path = document.getElementById("pathInput").value.trim();
   const thread = path ? state.threads[path] : null;
   const btn = document.getElementById("newConversationBtn");
+  el.classList.remove("active", "warn");
 
   if (!thread || !thread.sessionId) {
     el.textContent = "conversa: nova (sem contexto anterior)";
-    el.classList.remove("active");
     btn.classList.add("hidden");
     return;
   }
   const msgs = thread.mensagens || 0;
   const custo = thread.custoTotal ? ` · US$${thread.custoTotal.toFixed(2)}` : "";
   const conta = state.accounts[thread.accountKey]?.label || thread.accountKey;
+  btn.classList.remove("hidden");
+
+  // Se o seletor global aponta pra OUTRA conta, enviar por aqui recomeçaria do
+  // zero (a sessão pertence à conta que a criou). Avisa em vez de fingir que
+  // continua. Para continuar de verdade, use a caixa de resposta do painel.
+  const override = document.getElementById("accountOverride").value;
+  if (override && override !== thread.accountKey) {
+    const contaSel = state.accounts[override]?.label || override;
+    el.textContent = `⚠ esta pasta tem conversa em "${conta}"; enviar como "${contaSel}" começa do zero — responda pelo painel do ${conta}`;
+    el.classList.add("warn");
+    return;
+  }
   el.textContent = `conversa: continuando · ${msgs} msg${msgs === 1 ? "" : "s"}${custo} · ${conta}`;
   el.classList.add("active");
-  btn.classList.remove("hidden");
 }
 
 function renderAllowedDirs() {
@@ -478,6 +578,7 @@ async function fetchState() {
   state.recent = data.recent;
   state.allowedDirs = data.allowedDirs || [];
   state.threads = data.threads || {};
+  state.activeFolders = data.activeFolders || {};
   state.permissionMode = data.permissionMode;
   state.permissionModes = data.permissionModes || [];
   renderPanels(data.accounts, data.state);
@@ -501,10 +602,18 @@ function connectEvents() {
       if (!panel) return;
       updatePanelStatus(panel, data.status);
       panel.querySelector(".activity").textContent = data.activity;
+      if (data.projectPath) {
+        state.activeFolders[data.account] = data.projectPath;
+        updateReplyBox(data.account);
+      }
     } else if (data.type === "thread") {
       if (data.thread) state.threads[data.path] = data.thread;
       else delete state.threads[data.path];
       renderThreadInfo();
+      // Atualiza os contadores da caixa de resposta de quem estiver nessa pasta.
+      for (const acc of Object.keys(state.activeFolders)) {
+        if (state.activeFolders[acc] === data.path) updateReplyBox(acc);
+      }
     }
   };
   es.onopen = () => setStatusBar("");

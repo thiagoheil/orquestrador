@@ -240,6 +240,61 @@ main#panels.has-focus .panel:not(.focused) {
   accent-color: var(--cyan);
 }
 
+/* ---------------------------------------------------- caixa de resposta */
+
+.panel-reply {
+  border-top: 1px solid var(--border-soft);
+  padding: 6px 8px 8px;
+  background: rgba(255, 255, 255, 0.015);
+  flex-shrink: 0;
+}
+
+.reply-info {
+  font-size: 10.5px;
+  color: var(--faint);
+  padding: 0 2px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-info.active {
+  color: var(--muted);
+}
+
+.reply-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.reply-input {
+  flex: 1;
+  resize: none;
+  min-height: 30px;
+  max-height: 120px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 6px 8px;
+}
+
+.reply-input:disabled {
+  opacity: 0.5;
+}
+
+.reply-send {
+  font-size: 11px;
+  padding: 6px 10px;
+  color: var(--cyan);
+  border-color: var(--cyan);
+  white-space: nowrap;
+}
+
+.reply-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* --------------------------------------------------------------- mensagens */
 
 .log {
@@ -720,6 +775,10 @@ main#panels.has-focus .panel:not(.focused) {
 
 #threadInfo.active {
   color: var(--green);
+}
+
+#threadInfo.warn {
+  color: var(--yellow);
 }
 
 #newConversationBtn {

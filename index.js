@@ -232,7 +232,22 @@ function setStatus(accountKey, patch) {
     status: s.status,
     lastTask: s.lastTask,
     activity: s.activity,
+    projectPath: s.projectPath || activeFolderFor(accountKey),
   });
+}
+
+// A "conversa ativa" de uma conta é a pasta em que ela rodou por último. Em
+// memória isso está em state[account].projectPath; se o servidor reiniciou,
+// derivamos da thread mais recente daquela conta (data/threads.json persiste).
+function activeFolderFor(accountKey) {
+  if (state[accountKey]?.projectPath) return state[accountKey].projectPath;
+  const threads = loadThreads();
+  let best = null;
+  for (const [pasta, t] of Object.entries(threads)) {
+    if (t.accountKey !== accountKey || !t.sessionId) continue;
+    if (!best || (t.ultimoUso || 0) > (best.ultimoUso || 0)) best = { pasta, ultimoUso: t.ultimoUso };
+  }
+  return best ? best.pasta : null;
 }
 
 // ---------------------------------------------------------------------
@@ -502,6 +517,9 @@ app.get("/api/state", (req, res) => {
     permissionModes: PERMISSION_MODES,
     threads: loadThreads(),
     claudeBin: CLAUDE_BIN,
+    // A conversa ativa de cada conta (pasta), pra caixa de resposta do painel
+    // funcionar mesmo depois de reiniciar o servidor.
+    activeFolders: Object.fromEntries(accountKeys.map((k) => [k, activeFolderFor(k)])),
     state,
   });
 });
@@ -571,6 +589,37 @@ app.post("/api/run", (req, res) => {
     permissionMode: req.body.permissionMode,
     newConversation: Boolean(req.body.newConversation),
   });
+  res.json({ ok: true, account: accountKey, path: projectPath });
+});
+
+// Resposta pelo painel: continua a conversa ATIVA de uma conta específica,
+// forçando a conta e a pasta daquela conversa. Assim o --resume nunca erra por
+// causa do seletor global — é isto que conserta o "perde o contexto ao voltar
+// pra responder outra conta".
+app.post("/api/reply", (req, res) => {
+  const accountKey = req.body.account;
+  if (!accountKey || !config.accounts[accountKey]) {
+    return res.status(400).json({ error: "conta inválida" });
+  }
+  const task = (req.body.task || "").trim();
+  if (!task) return res.status(400).json({ error: "tarefa vazia" });
+
+  const projectPath = activeFolderFor(accountKey);
+  if (!projectPath) {
+    return res.status(400).json({
+      error: `a conta "${config.accounts[accountKey].label}" ainda não tem conversa; inicie uma na barra acima`,
+    });
+  }
+  if (!fs.existsSync(projectPath)) {
+    return res.status(400).json({ error: `pasta da conversa não encontrada: ${projectPath}` });
+  }
+  if (runningChildren[accountKey]) {
+    return res.status(409).json({
+      error: `conta "${config.accounts[accountKey].label}" já está executando uma tarefa`,
+    });
+  }
+
+  runTask(accountKey, projectPath, task, { permissionMode: req.body.permissionMode });
   res.json({ ok: true, account: accountKey, path: projectPath });
 });
 
